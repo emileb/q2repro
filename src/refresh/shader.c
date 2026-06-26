@@ -133,7 +133,9 @@ static void write_dynamic_light_block(sizebuf_t *buf)
             vec4    cone;
         };
     )
-    GLSF("#define DLIGHT_CUTOFF 64\n");
+    // float literal: GLSL ES 3.00 won't implicitly convert int to float, and
+    // this is only used in float arithmetic in calc_dynamic_lights()
+    GLSF("#define DLIGHT_CUTOFF 64.0\n");
     GLSF("layout(std140) uniform DynamicLights {\n");
     GLSF("#define MAX_DLIGHTS " STRINGIFY(MAX_DLIGHTS) "\n");
     GLSL(
