@@ -161,6 +161,9 @@ static const char *const al_drivers[] = {
     "soft_oal", "openal32"
 #elif (defined __APPLE__)
     "libopenal.1.dylib", "libopenal.dylib"
+#elif (defined __ANDROID__)
+    /* OpenTouch packages OpenAL Soft as libopenal-soft.so */
+    "libopenal-soft.so", "libopenal.so.1", "libopenal.so"
 #else
     "libopenal.so.1", "libopenal.so"
 #endif
