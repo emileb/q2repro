@@ -74,6 +74,39 @@ static void *LoadGameLibrary(const char *libdir, const char *gamedir)
     return TryLoadGameLibrary(libdir, gamedir, CPUSTRING);
 }
 
+#ifdef __ANDROID__
+// On Android the game DLLs are shipped as the app's extracted native libraries
+// and can only be dlopen'd from nativeLibsPath (data-dir libraries are not
+// loadable). Mirror the other OpenTouch Quake engines (see yquake2
+// Sys_GetGameAPI) and load by their real installed names from there, preferring
+// the re-release game DLL and falling back to the classic baseq2 game.
+extern const char *nativeLibsPath;
+
+static void *TryLoadAndroidGameLibrary(const char *libname)
+{
+    char path[MAX_OSPATH];
+
+    if (Q_concat(path, sizeof(path), nativeLibsPath, PATH_SEP_STRING, libname) >= sizeof(path)) {
+        Com_EPrintf("Game library path length exceeded\n");
+        return NULL;
+    }
+
+    // quietly skip a DLL that isn't packaged (e.g. the optional re-release game)
+    if (os_access(path, X_OK))
+        return NULL;
+
+    return LoadGameLibraryFrom(path);
+}
+
+static void *LoadGameLibraryAndroid(void)
+{
+    void *gamelib = TryLoadAndroidGameLibrary("libq2repro_rrgame.so");
+    if (gamelib)
+        return gamelib;
+    return TryLoadAndroidGameLibrary("libq2repro_game.so");
+}
+#endif
+
 
 void *GameDll_Load(void)
 {
@@ -82,6 +115,12 @@ void *GameDll_Load(void)
     // for debugging or `proxy' mods
     if (sys_forcegamelib->string[0])
         gamelib = LoadGameLibraryFrom(sys_forcegamelib->string);
+
+#ifdef __ANDROID__
+    if (!gamelib)
+        gamelib = LoadGameLibraryAndroid();
+    return gamelib;
+#endif
 
     // try game first
     if (!gamelib && fs_game->string[0]) {

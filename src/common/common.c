@@ -22,6 +22,12 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 
 #include "shared/shared.h"
 
+#ifdef __ANDROID__
+#include <android/log.h>
+#include "LogWritter.h"   // OpenTouch log-to-file helper (Clibs_OpenTouch)
+#define LOGI(...) ((void)__android_log_print(ANDROID_LOG_INFO, "q2repro", __VA_ARGS__))
+#endif
+
 #include "common/async.h"
 #include "common/bsp.h"
 #include "common/cmd.h"
@@ -483,6 +489,12 @@ void Com_LPrintf(print_type_t type, const char *fmt, ...)
 
         // graphical console
         Con_Print(msg);
+
+#ifdef __ANDROID__
+        // mirror all engine console output to logcat + the OpenTouch log file
+        LOGI("%s", msg);
+        LogWritter_Write(msg);
+#endif
 
 #if USE_SYSCON
         // debugging console

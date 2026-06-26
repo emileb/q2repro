@@ -22,20 +22,23 @@
 
 #include "game_interface.h"   /* Clibs_OpenTouch - Portable* contract + LOGI */
 
-/* q2pro engine entry points (verified in inc/common/common.h, inc/common/cmd.h) */
-extern void Qcommon_Init(int argc, char **argv);
-extern void Qcommon_Frame(void);
+#include "SDL.h"
+
+// q2pro's entry point, renamed to main_android on Android (see src/unix/system.c)
+extern int main_android(int argc, char **argv);
+
+// SDL internal: inject a keyboard event into the SDL event queue, which q2pro's
+// SDL input loop consumes on the engine thread (same approach as the other engines).
+extern int SDL_SendKeyboardKey(Uint8 state, SDL_Scancode scancode);
 
 /* ------------------------------------------------------------------------- */
 /* Engine boot. OpenTouch runs this on a dedicated engine thread and expects
- * it to block running the game loop (matches main() in src/unix/system.c). */
+ * it to block running the engine. Just call q2pro's (renamed) main, which does
+ * Qcommon_Init and the Qcommon_Frame loop itself. */
 void PortableInit(int argc, const char **argv)
 {
     LOGI("q2repro PortableInit");
-    Qcommon_Init(argc, (char **)argv);
-    for (;;) {
-        Qcommon_Frame();
-    }
+    main_android(argc, (char **)argv);
 }
 
 /* Inject a console command (used by menus, weapon wheel, quick actions...). */
@@ -47,8 +50,10 @@ void PortableCommand(const char *cmd)
 
 void PortableBackButton(void)
 {
-    /* Q2 escape -> menu / back */
-    PortableCommand("togglemenu");
+    /* Escape: q2pro opens the menu when none is up, and backs out otherwise.
+     * There is no "togglemenu" command in q2pro, so send the key instead. */
+    PortableKeyEvent(1, SDL_SCANCODE_ESCAPE, 0);
+    PortableKeyEvent(0, SDL_SCANCODE_ESCAPE, 0);
 }
 
 /* ------------------------------------------------------------------------- */
@@ -57,16 +62,35 @@ void PortableBackButton(void)
 
 int PortableKeyEvent(int state, int code, int unitcode)
 {
-    /* TODO: forward to the SDL keyboard queue / q2pro Key_Event, like the
-     * other engines' glue does. */
-    (void)state; (void)code; (void)unitcode;
+    (void)unitcode;
+    SDL_SendKeyboardKey(state ? SDL_PRESSED : SDL_RELEASED, (SDL_Scancode)code);
     return 0;
 }
 
 void PortableAction(int state, int action)
 {
-    /* TODO: map ACT_* (port_act_defs.h) to +attack/+jump/+use/etc. */
-    (void)state; (void)action;
+    LOGI("PortableAction %d %d", state, action);
+
+    // Menu navigation: translate the menu actions to the keyboard keys q2pro's
+    // menu system expects. Order matches PORT_ACT_MENU_UP .. PORT_ACT_MENU_ABORT.
+    if (action >= PORT_ACT_MENU_UP && action <= PORT_ACT_MENU_ABORT)
+    {
+        static const SDL_Scancode sdl_code[] = {
+            SDL_SCANCODE_UP, SDL_SCANCODE_DOWN, SDL_SCANCODE_LEFT, SDL_SCANCODE_RIGHT,
+            SDL_SCANCODE_RETURN, SDL_SCANCODE_ESCAPE, SDL_SCANCODE_Y, SDL_SCANCODE_N
+        };
+        PortableKeyEvent(state, sdl_code[action - PORT_ACT_MENU_UP], 0);
+        return;
+    }
+
+    // Hardware "back"/menu button: ESCAPE toggles the q2pro menu.
+    if (action == PORT_ACT_MENU_SHOW)
+    {
+        PortableKeyEvent(state, SDL_SCANCODE_ESCAPE, 0);
+        return;
+    }
+
+    /* TODO: game actions (movement / attack / weapons / etc.) not wired yet. */
 }
 
 void PortableMove(float fwd, float strafe)      { (void)fwd; (void)strafe; }
@@ -91,5 +115,5 @@ bool PortableSetAlwaysRun(bool run)             { (void)run; return false; }
  * TS_CONSOLE / TS_GAME based on q2pro client state (cls.key_dest). */
 touchscreemode_t PortableGetScreenMode(void)
 {
-    return TS_GAME;
+    return TS_MENU;
 }

@@ -230,6 +230,13 @@ static cvar_t       *fs_debug;
 
 cvar_t              *fs_game;
 
+#ifdef __ANDROID__
+// OpenTouch: extra read-only data location passed by the launcher as
+// "+set cddir <path>" (classic Quake 2 behaviour that q2pro dropped). Used so
+// game data on secondary/external storage is found in addition to basedir.
+static cvar_t       *fs_cddir;
+#endif
+
 #if USE_ZLIB
 // local stream used for all file loads
 static zipstream_t  fs_zipstream;
@@ -3705,6 +3712,15 @@ static void setup_base_paths(void)
     add_game_kpf(FS_PATH_BASE | FS_DIR_BASE, base);
     add_game_dir(FS_PATH_BASE | FS_DIR_BASE, base, BASEGAME, *home);
 
+#ifdef __ANDROID__
+    // OpenTouch: additional read-only base location (e.g. secondary storage).
+    // Added before home so home stays the writable fs_gamedir; skipped if absent.
+    if (fs_cddir->string[0]) {
+        add_game_kpf(FS_PATH_BASE | FS_DIR_BASE, fs_cddir->string);
+        add_game_dir(FS_PATH_BASE | FS_DIR_BASE, fs_cddir->string, BASEGAME, true);
+    }
+#endif
+
     if (*home) {
         add_game_kpf(FS_PATH_BASE | FS_DIR_HOME, home);
         add_game_dir(FS_PATH_BASE | FS_DIR_HOME, home, BASEGAME, false);
@@ -3722,6 +3738,13 @@ static void setup_game_paths(void)
     if (fs_game->string[0]) {
         // add system path first
         add_game_dir(FS_PATH_GAME | FS_DIR_BASE, base, fs_game->string, *home);
+
+#ifdef __ANDROID__
+        // OpenTouch: also look for the mod under the cddir location
+        if (fs_cddir->string[0]) {
+            add_game_dir(FS_PATH_GAME | FS_DIR_BASE, fs_cddir->string, fs_game->string, true);
+        }
+#endif
 
         // home paths override system paths
         if (*home) {
@@ -4020,6 +4043,11 @@ void FS_Init(void)
     Cmd_Register(c_fs);
 
     fs_autoexec = Cvar_Get("fs_autoexec", "1", 0);
+
+#ifdef __ANDROID__
+    // picks up the value from "+set cddir <path>" on the command line, if any
+    fs_cddir = Cvar_Get("cddir", "", CVAR_NOSET);
+#endif
 
 #if USE_DEBUG
     fs_debug = Cvar_Get("fs_debug", "0", 0);

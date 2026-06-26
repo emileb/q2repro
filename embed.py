@@ -19,7 +19,11 @@ in_contents = in_file.read()
 in_file.close()
 
 # convert
-size = len(in_contents);
+# NOTE: size must be the BYTE length, not the character count. The file is read
+# as text, so len() counts Unicode code points; with multi-byte UTF-8 chars
+# (e.g. the smart quotes in q2pro.menu's comment) that undercounts, and the
+# embedded buffer then gets registered/truncated too short. Measure bytes.
+size = len(in_contents.encode('utf-8'));
 in_contents = in_contents.replace('\\', '\\\\')
 in_contents = in_contents.replace('\n', '\\n')
 in_contents = in_contents.replace('\r', '\\r')

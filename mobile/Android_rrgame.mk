@@ -1,44 +1,37 @@
 # ===========================================================================
-# q2repro - Quake II RE-RELEASE (kex) game DLL  [OPTIONAL / NOT IN DEFAULT BUILD]
+# q2repro - Quake II RE-RELEASE (kex) game DLL
 #
 # Translated from subprojects/rerelease-game/meson.build. This is the large
 # C++ game logic (baseq2 + rogue + xatrix + ctf + bots) that provides the
-# modern re-release gameplay. The engine prefers it: gamedll.c tries
-# "game_<CPUSTRING>.so" before falling back to "game<CPUSTRING>.so".
+# modern re-release gameplay. The engine prefers it: gamedll.c loads
+# "libq2repro_rrgame.so" before falling back to the classic "libq2repro_game.so".
 #
-# !!! PREREQUISITES - this module will NOT build until these are satisfied:
-#   1. The rerelease game depends on two external libraries that ship only as
-#      meson .wrap files (subprojects/rerelease-game/subprojects/fmt.wrap and
-#      jsoncpp.wrap) and are NOT present in the cloned tree. Vendor fmt and
-#      jsoncpp sources (or add prebuilt static libs) and point the include
-#      paths / static libs below at them.
-#   2. It is C++17 and pulls libc++; confirm APP_STL := c++_shared in the app
-#      Application.mk.
-#
-# Because of (1) this makefile is intentionally left OUT of the default
-# include list in opentouch/src/main/jni/Android.mk. Enable it there only
-# after the dependencies are in place.
+# Dependencies are vendored in mobile/ (header-only fmt, and jsoncpp compiled in):
+#   mobile/fmt/include          - fmt 11.0.2 (header-only, FMT_HEADER_ONLY)
+#   mobile/jsoncpp/include+src   - jsoncpp 1.9.5 (used by g_save.cpp savegames)
 # ===========================================================================
 
-LOCAL_PATH := $(call my-dir)/../subprojects/rerelease-game
+LOCAL_RRMK_DIR := $(call my-dir)
+LOCAL_PATH     := $(LOCAL_RRMK_DIR)/../subprojects/rerelease-game
 
 include $(CLEAR_VARS)
 
 LOCAL_MODULE := q2repro_rrgame
 
-LOCAL_CFLAGS   := -DHAVE_CONFIG_H -DNO_FMT_SOURCE
-LOCAL_CPPFLAGS := -std=c++17 -fms-extensions \
-                  -Wno-narrowing -Wno-sign-compare -Wno-class-memaccess
+# NO_FMT_SOURCE: don't pull fmt's format.cc into q_std.cpp (we use header-only).
+# FMT_HEADER_ONLY: fmt is fully inline from the headers, nothing to link.
+# KEX_*: match the upstream game project defines so Q2GAME_API exports GetGameAPI.
+LOCAL_CFLAGS := -DNO_FMT_SOURCE -DFMT_HEADER_ONLY \
+                -DKEX_Q2_GAME -DKEX_Q2GAME_EXPORTS -DKEX_Q2GAME_DYNAMIC
+
+# The re-release game and jsoncpp use C++ exceptions (and RTTI); the NDK
+# disables both by default, so enable them for this module.
+LOCAL_CPPFLAGS := -std=c++17 -fms-extensions -fexceptions -frtti \
+                  -Wno-narrowing -Wno-sign-compare -Wno-class-memaccess -Wno-array-bounds
 
 LOCAL_C_INCLUDES := $(LOCAL_PATH)/rerelease \
-                    $(call my-dir) \
-                    # TODO: add fmt and jsoncpp include dirs once vendored:
-                    # $(LOCAL_PATH)/subprojects/fmt/include \
-                    # $(LOCAL_PATH)/subprojects/jsoncpp/include \
-
-# config.h for this module lives in mobile/ as rerelease_config.h; expose it
-# under the name the sources expect.
-LOCAL_CFLAGS += -include $(call my-dir)/rerelease_config.h
+                    $(LOCAL_RRMK_DIR)/fmt/include \
+                    $(LOCAL_RRMK_DIR)/jsoncpp/include \
 
 RR_SRC := \
     rerelease/cg_main.cpp rerelease/cg_screen.cpp \
@@ -81,10 +74,14 @@ RR_SRC := \
     rerelease/xatrix/m_xatrix_fixbot.cpp rerelease/xatrix/m_xatrix_gekk.cpp \
     rerelease/xatrix/p_xatrix_weapon.cpp \
 
-LOCAL_SRC_FILES := $(RR_SRC)
+# jsoncpp lives under mobile/ (one level up from subprojects/rerelease-game)
+JSONCPP_SRC := \
+    ../../mobile/jsoncpp/src/json_reader.cpp \
+    ../../mobile/jsoncpp/src/json_value.cpp \
+    ../../mobile/jsoncpp/src/json_writer.cpp \
 
-# TODO: link vendored fmt / jsoncpp once available:
-# LOCAL_STATIC_LIBRARIES := fmt jsoncpp
+LOCAL_SRC_FILES := $(RR_SRC) $(JSONCPP_SRC)
+
 LOCAL_LDLIBS := -ldl -llog
 
 include $(BUILD_SHARED_LIBRARY)

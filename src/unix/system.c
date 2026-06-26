@@ -28,6 +28,12 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 #include "system/system.h"
 #include "tty.h"
 
+#ifdef __ANDROID__
+#include <android/log.h>
+#include "LogWritter.h"   // OpenTouch log-to-file helper (Clibs_OpenTouch)
+#define LOGE(...) ((void)__android_log_print(ANDROID_LOG_ERROR, "q2repro", __VA_ARGS__))
+#endif
+
 #include <sys/types.h>
 #include <sys/stat.h>
 #include <sys/time.h>
@@ -244,6 +250,16 @@ void Sys_Error(const char *error, ...)
             "%s********************\n"
             "%sFATAL: %s\n"
             "%s********************\n", pre, pre, text, pre);
+
+#ifdef __ANDROID__
+    // make fatal errors visible in logcat and the OpenTouch log file
+    LOGE("FATAL: %s", text);
+    LogWritter_Write("FATAL: ");
+    LogWritter_Write(text);
+    LogWritter_Write("\n");
+    LogWritter_Close();
+#endif
+
     exit(EXIT_FAILURE);
 }
 
@@ -555,9 +571,17 @@ const sys_getinstalledgamepath_func_t gamepath_funcs[] = {
 /*
 =================
 main
+
+On Android the engine is not the process entry point; it is launched from a
+dedicated thread by the OpenTouch glue (PortableInit in mobile/game_interface.c),
+so main is renamed to main_android and called from there.
 =================
 */
+#ifdef __ANDROID__
+int main_android(int argc, char **argv)
+#else
 int main(int argc, char **argv)
+#endif
 {
     if (argc > 1) {
         if (!strcmp(argv[1], "-v") || !strcmp(argv[1], "--version")) {
