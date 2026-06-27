@@ -200,6 +200,16 @@ void Sys_Init(void)
 
     // homedir <path>
     // specifies per-user writable directory for demos, screenshots, etc
+#ifdef __ANDROID__
+    // All writable user data goes in the app's user-files folder under q2repro/
+    // (USER_FILES is set by the OpenTouch host, see android_jni_inc.cpp).
+    {
+        const char *s = getenv("USER_FILES");
+        if (s && strlen(s) >= MAX_OSPATH - MAX_QPATH)
+            Sys_Error("USER_FILES path too long");
+        homedir = (s && *s) ? va("%s/q2repro", s) : "";
+    }
+#else
     if (HOMEDIR[0] == '~') {
         char *s = getenv("HOME");
         if (s && strlen(s) >= MAX_OSPATH - MAX_QPATH)
@@ -212,6 +222,7 @@ void Sys_Init(void)
     } else {
         homedir = HOMEDIR;
     }
+#endif
 
     sys_homedir = Cvar_Get("homedir", homedir, CVAR_NOSET);
     sys_libdir = Cvar_Get("libdir", LIBDIR, CVAR_NOSET);
