@@ -589,7 +589,9 @@ void GL_UnlockArrays(void)
 
 void GL_DrawIndexed(showtris_t showtris)
 {
-    const glIndex_t *indices = tess.indices;
+    const void *indices = tess.indices;
+    GLenum index_type = GL_UNSIGNED_INT;
+    GLsizei index_size = sizeof(tess.indices[0]);
 
     Q_assert(gls.currentva != VA_NONE);
 
@@ -598,19 +600,31 @@ void GL_DrawIndexed(showtris_t showtris)
 
     GL_LockArrays(tess.numverts);
 
+    // GLES1 (and any context without GL_UNSIGNED_INT index support) can't draw
+    // with 32-bit indices, so down-convert this batch to 16-bit. Safe because a
+    // tess batch never exceeds TESS_MAX_VERTICES (6144) vertices.
+    if (!(gl_config.caps & QGL_CAP_ELEMENT_INDEX_UINT)) {
+        static GLushort short_indices[TESS_MAX_INDICES];
+        for (int i = 0; i < tess.numindices; i++)
+            short_indices[i] = (GLushort)tess.indices[i];
+        indices = short_indices;
+        index_type = GL_UNSIGNED_SHORT;
+        index_size = sizeof(short_indices[0]);
+    }
+
     if (gl_config.caps & QGL_CAP_CLIENT_VA) {
         GL_BindBuffer(GL_ELEMENT_ARRAY_BUFFER, 0);
     } else {
         GL_BindBuffer(GL_ELEMENT_ARRAY_BUFFER, gl_static.index_buffer);
-        qglBufferData(GL_ELEMENT_ARRAY_BUFFER, tess.numindices * sizeof(indices[0]), indices, GL_STREAM_DRAW);
+        qglBufferData(GL_ELEMENT_ARRAY_BUFFER, tess.numindices * index_size, indices, GL_STREAM_DRAW);
         indices = NULL;
     }
 
-    qglDrawElements(GL_TRIANGLES, tess.numindices, QGL_INDEX_TYPE, indices);
+    qglDrawElements(GL_TRIANGLES, tess.numindices, index_type, indices);
     c.trisDrawn += tess.numindices / 3;
 
     if (gl_showtris->integer & showtris)
-        GL_DrawOutlines(tess.numindices, QGL_INDEX_TYPE, indices);
+        GL_DrawOutlines(tess.numindices, index_type, indices);
 
     GL_UnlockArrays();
 }

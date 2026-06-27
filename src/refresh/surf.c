@@ -845,10 +845,12 @@ static bool create_surface_vbo(size_t size)
     if (!qglGenBuffers)
         return false;
 
-#if USE_GLES
-    if (size > 65536 * VERTEX_SIZE * sizeof(vec_t))
+    // Without 32-bit index support (GLES1) the world VBO can't be indexed past
+    // 64k vertices, so fall back to non-VBO for oversize worlds. Contexts with
+    // UINT indices (desktop GL, GLES 3.0+) have no such limit.
+    if (!(gl_config.caps & QGL_CAP_ELEMENT_INDEX_UINT) &&
+        size > 65536 * VERTEX_SIZE * sizeof(vec_t))
         return false;
-#endif
 
 #if USE_DEBUG
     if (gl_novbo->integer)

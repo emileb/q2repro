@@ -750,13 +750,8 @@ bool QGL_Init(void)
         return false;
     }
 
-#if !USE_GLES
-    // reject if GL_UNSIGNED_INT indices are not supported
-    if (!(gl_config.caps & QGL_CAP_ELEMENT_INDEX_UINT)) {
-        Com_EPrintf("UINT indices are not supported, recompile with USE_GLES.\n");
-        return false;
-    }
-#endif
+    // GL_UNSIGNED_INT indices are not required: contexts without them (GLES1)
+    // get the per-batch 16-bit down-conversion in GL_DrawIndexed.
 
     // disable qglLineWidth in forward compatible core profile contexts
     if (non_compat_ver >= QGL_VER(3, 1)) {
