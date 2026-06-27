@@ -64,9 +64,10 @@ static void write_header(sizebuf_t *buf, glStateBits_t bits)
     }
 
     if (gl_config.ver_es) {
-        GLSL(precision mediump float;)
+        // highp: mediump overflows world-space lighting math, blowing out dlights
+        GLSL(precision highp float;)
         if (bits & GLS_MESH_ANY)
-            GLSL(precision mediump int;)
+            GLSL(precision highp int;)
     }
 }
 
@@ -133,8 +134,7 @@ static void write_dynamic_light_block(sizebuf_t *buf)
             vec4    cone;
         };
     )
-    // float literal: GLSL ES 3.00 won't implicitly convert int to float, and
-    // this is only used in float arithmetic in calc_dynamic_lights()
+    // 64.0 not 64: GLSL ES has no implicit int->float, used in float math below
     GLSF("#define DLIGHT_CUTOFF 64.0\n");
     GLSF("layout(std140) uniform DynamicLights {\n");
     GLSF("#define MAX_DLIGHTS " STRINGIFY(MAX_DLIGHTS) "\n");
