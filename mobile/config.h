@@ -43,7 +43,9 @@
 /* Renderer runs against a GL ES1 context (through gl4es), like the other
  * OpenTouch Quake engines. */
 #define DEFGLPROFILE        "es1"
-#define USE_GLES            1
+/* USE_GLES intentionally NOT defined: indices are always 32-bit and the renderer
+ * down-converts per-batch to 16-bit at draw time on contexts without UINT index
+ * support (GLES1). See glIndex_t in gl.h and GL_DrawIndexed in tess.c. */
 
 /* ---- features enabled for the Android client ---------------------------- */
 #define USE_ZLIB            1
