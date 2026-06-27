@@ -571,12 +571,9 @@ const sys_getinstalledgamepath_func_t gamepath_funcs[] = {
 /*
 =================
 main
-
-On Android the engine is not the process entry point; it is launched from a
-dedicated thread by the OpenTouch glue (PortableInit in mobile/game_interface.c),
-so main is renamed to main_android and called from there.
 =================
 */
+// Android: renamed to main_android, called from PortableInit on the engine thread
 #ifdef __ANDROID__
 int main_android(int argc, char **argv)
 #else

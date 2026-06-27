@@ -1,13 +1,5 @@
-# ===========================================================================
-# q2repro - baseq2 game logic (the classic C game DLL)
-#
-# Translated from the meson shared_library('game' + cpu, game_src, ...).
-# Built as a standalone shared object that the engine loads at runtime via
-# Sys_LoadLibrary(). q2repro looks for "game<CPUSTRING>.so" (e.g. gamearm64.so)
-# in the game directory, so the launcher is responsible for placing/renaming
-# this module's output (libq2repro_game.so) accordingly - same pattern the
-# other engines use for their game DLLs.
-# ===========================================================================
+# q2repro - classic baseq2 game DLL (libq2repro_game.so).
+# Loaded by the engine from nativeLibsPath (see gamedll.c Android path).
 
 LOCAL_PATH := $(call my-dir)/..
 

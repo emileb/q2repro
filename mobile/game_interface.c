@@ -1,20 +1,6 @@
-/*
- * game_interface.c - OpenTouch <-> q2repro glue (Android).
- *
- * This is the bridge between OpenTouch's touch/JNI input layer
- * (Clibs_OpenTouch/game_interface.h, implemented for the JNI side in
- * Clibs_OpenTouch/quake/android_jni.cpp) and the q2repro engine.
- *
- * STATUS: build scaffold. Every Portable* entry point required by
- * game_interface.h is defined here so the engine shared library links, and
- * the engine boot + console-command + simple key paths are wired to real
- * q2pro APIs (Qcommon_Init/Qcommon_Frame/Cbuf_AddText). The on-screen
- * touch-control input mapping (movement / look / mouse / actions) is left as
- * TODO - it needs q2pro client internals (cl.viewangles, usercmd, the key
- * binding system) and must be tuned on-device, exactly like the equivalent
- * file was developed for the other engines (see ironwail/mobile/game_interface.c
- * for the reference pattern).
- */
+// game_interface.c - OpenTouch <-> q2repro glue (Android).
+// Defines the Portable* entry points (Clibs_OpenTouch/game_interface.h).
+// Boot + console commands + menu input wired; game-action input still TODO.
 
 #include "shared/shared.h"
 #include "common/common.h"
@@ -41,7 +27,7 @@ void PortableInit(int argc, const char **argv)
     main_android(argc, (char **)argv);
 }
 
-/* Inject a console command (used by menus, weapon wheel, quick actions...). */
+// queue a console command
 void PortableCommand(const char *cmd)
 {
     Cbuf_AddText(&cmd_buffer, cmd);
@@ -50,15 +36,10 @@ void PortableCommand(const char *cmd)
 
 void PortableBackButton(void)
 {
-    /* Escape: q2pro opens the menu when none is up, and backs out otherwise.
-     * There is no "togglemenu" command in q2pro, so send the key instead. */
+    // q2pro has no "togglemenu"; Escape opens/closes the menu
     PortableKeyEvent(1, SDL_SCANCODE_ESCAPE, 0);
     PortableKeyEvent(0, SDL_SCANCODE_ESCAPE, 0);
 }
-
-/* ------------------------------------------------------------------------- */
-/* Input bridge - TODO: implement against q2pro client input.
- * These are no-op stubs for now so the library links and boots. */
 
 int PortableKeyEvent(int state, int code, int unitcode)
 {
@@ -71,8 +52,7 @@ void PortableAction(int state, int action)
 {
     LOGI("PortableAction %d %d", state, action);
 
-    // Menu navigation: translate the menu actions to the keyboard keys q2pro's
-    // menu system expects. Order matches PORT_ACT_MENU_UP .. PORT_ACT_MENU_ABORT.
+    // menu actions -> keys (order = PORT_ACT_MENU_UP..ABORT)
     if (action >= PORT_ACT_MENU_UP && action <= PORT_ACT_MENU_ABORT)
     {
         static const SDL_Scancode sdl_code[] = {
@@ -83,7 +63,7 @@ void PortableAction(int state, int action)
         return;
     }
 
-    // Hardware "back"/menu button: ESCAPE toggles the q2pro menu.
+    // hardware back button -> Escape
     if (action == PORT_ACT_MENU_SHOW)
     {
         PortableKeyEvent(state, SDL_SCANCODE_ESCAPE, 0);
@@ -104,15 +84,12 @@ void PortableMouseButton(int state, int button, float dx, float dy)
 {
     (void)state; (void)button; (void)dx; (void)dy;
 }
-/* PortableAutomapControl() and isPlayerRunning() are provided by the shared
- * Clibs_OpenTouch quake glue (touch_interface.cpp / android_jni_inc.cpp), so
- * they are intentionally NOT defined here. */
+// PortableAutomapControl() and isPlayerRunning() come from the Clibs quake glue
 
 int PortableShowKeyboard(void)                  { return 0; }
 bool PortableSetAlwaysRun(bool run)             { (void)run; return false; }
 
-/* Tells the touch layer which control set to show. TODO: return TS_MENU /
- * TS_CONSOLE / TS_GAME based on q2pro client state (cls.key_dest). */
+// TODO: return TS_GAME/TS_CONSOLE based on cls.key_dest
 touchscreemode_t PortableGetScreenMode(void)
 {
     return TS_MENU;

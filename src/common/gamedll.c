@@ -75,11 +75,7 @@ static void *LoadGameLibrary(const char *libdir, const char *gamedir)
 }
 
 #ifdef __ANDROID__
-// On Android the game DLLs are shipped as the app's extracted native libraries
-// and can only be dlopen'd from nativeLibsPath (data-dir libraries are not
-// loadable). Mirror the other OpenTouch Quake engines (see yquake2
-// Sys_GetGameAPI) and load by their real installed names from there, preferring
-// the re-release game DLL and falling back to the classic baseq2 game.
+// Android can only dlopen extracted native libs from nativeLibsPath, by real name
 extern const char *nativeLibsPath;
 
 static void *TryLoadAndroidGameLibrary(const char *libname)

@@ -42,12 +42,7 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 #define R_Malloc(size)  Z_TagMalloc(size, TAG_RENDERER)
 #define R_Mallocz(size) Z_TagMallocz(size, TAG_RENDERER)
 
-// Indices are always stored as 32-bit. Contexts that support GL_UNSIGNED_INT
-// indices (desktop GL, GLES 3.0+) draw them directly; GLES1 lacks UINT index
-// support, so the per-frame tess batch is down-converted to 16-bit at draw time
-// (see GL_DrawIndexed). This is safe because a tess batch never exceeds
-// TESS_MAX_VERTICES (6144) vertices, and the GLES1 path keeps the static world
-// VBO under 64k (see create_surface_vbo), so index values always fit in 16-bit.
+// 32-bit indices; GL_DrawIndexed down-converts to 16-bit on GLES1 (no UINT)
 typedef GLuint glIndex_t;
 
 typedef uint64_t glStateBits_t;

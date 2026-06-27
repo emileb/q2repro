@@ -1,15 +1,5 @@
-# ===========================================================================
-# q2repro - Quake II RE-RELEASE (kex) game DLL
-#
-# Translated from subprojects/rerelease-game/meson.build. This is the large
-# C++ game logic (baseq2 + rogue + xatrix + ctf + bots) that provides the
-# modern re-release gameplay. The engine prefers it: gamedll.c loads
-# "libq2repro_rrgame.so" before falling back to the classic "libq2repro_game.so".
-#
-# Dependencies are vendored in mobile/ (header-only fmt, and jsoncpp compiled in):
-#   mobile/fmt/include          - fmt 11.0.2 (header-only, FMT_HEADER_ONLY)
-#   mobile/jsoncpp/include+src   - jsoncpp 1.9.5 (used by g_save.cpp savegames)
-# ===========================================================================
+# q2repro - re-release (kex) C++ game DLL (libq2repro_rrgame.so), engine-preferred.
+# Deps vendored in mobile/: fmt 11.0.2 (header-only), jsoncpp 1.9.5 (compiled in).
 
 LOCAL_RRMK_DIR := $(call my-dir)
 LOCAL_PATH     := $(LOCAL_RRMK_DIR)/../subprojects/rerelease-game
@@ -18,14 +8,11 @@ include $(CLEAR_VARS)
 
 LOCAL_MODULE := q2repro_rrgame
 
-# NO_FMT_SOURCE: don't pull fmt's format.cc into q_std.cpp (we use header-only).
-# FMT_HEADER_ONLY: fmt is fully inline from the headers, nothing to link.
-# KEX_*: match the upstream game project defines so Q2GAME_API exports GetGameAPI.
+# FMT_HEADER_ONLY+NO_FMT_SOURCE: fmt inline, no format.cc. KEX_*: export GetGameAPI.
 LOCAL_CFLAGS := -DNO_FMT_SOURCE -DFMT_HEADER_ONLY \
                 -DKEX_Q2_GAME -DKEX_Q2GAME_EXPORTS -DKEX_Q2GAME_DYNAMIC
 
-# The re-release game and jsoncpp use C++ exceptions (and RTTI); the NDK
-# disables both by default, so enable them for this module.
+# exceptions + RTTI: the game and jsoncpp need them; NDK disables both by default
 LOCAL_CPPFLAGS := -std=c++17 -fms-extensions -fexceptions -frtti \
                   -Wno-narrowing -Wno-sign-compare -Wno-class-memaccess -Wno-array-bounds
 

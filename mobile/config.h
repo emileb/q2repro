@@ -1,14 +1,5 @@
-/*
- * config.h - Android/NDK build configuration for q2repro.
- *
- * This is the hand-written equivalent of the file meson normally generates
- * via configure_file() in the top-level meson.build. The values here mirror
- * the feature set selected by the Android.mk files in this folder. If you
- * enable/disable a source group in the makefiles, update the matching
- * USE_* switch below (and vice-versa) or the build will not be consistent.
- *
- * Reference: opentouch/src/main/jni/Quake/q2repro/meson.build (config.set* calls)
- */
+// config.h - Android/NDK build config for q2repro (hand-written equivalent of
+// meson's generated config). Keep USE_* in sync with the Android.mk source groups.
 #ifndef Q2REPRO_ANDROID_CONFIG_H
 #define Q2REPRO_ANDROID_CONFIG_H
 
@@ -40,24 +31,15 @@
 #define VID_GEOMETRY        "640x480"
 #define VID_MODELIST        "640x480 800x600 1024x768"
 
-/* Renderer runs against a GL ES1 context (through gl4es), like the other
- * OpenTouch Quake engines. */
-#define DEFGLPROFILE        "es1"
-/* USE_GLES intentionally NOT defined: indices are always 32-bit and the renderer
- * down-converts per-batch to 16-bit at draw time on contexts without UINT index
- * support (GLES1). See glIndex_t in gl.h and GL_DrawIndexed in tess.c. */
+#define DEFGLPROFILE        "es1"   // default; EngineOptions spinner overrides via gl_profile
+// USE_GLES left undefined: 32-bit indices, down-converted to 16-bit on GLES1 at draw time
 
 /* ---- features enabled for the Android client ---------------------------- */
 #define USE_ZLIB            1
 #define USE_PNG             1
-/* USE_JPG left undefined: images.c's JPEG path requires libjpeg-turbo's
- * JCS_EXT_RGBA, which OpenTouch's classic jpeg8d does not provide. Quake 2
- * assets are pcx/wal/tga/png, so JPEG support is not needed. */
+// USE_JPG undefined: JPEG path needs libjpeg-turbo's JCS_EXT_RGBA; jpeg8d lacks it
 #define USE_TGA             1
-/* USE_CURL left undefined: the prebuilt libcurl.a is built against a newer
- * OpenSSL than OpenTouch's ssl_static (missing SSL_CTX_set_ciphersuites etc.),
- * so HTTP asset downloads are disabled for now. Re-enable once a matching
- * OpenSSL is available; then restore http.c + curl/ssl/cert libs below. */
+// USE_CURL undefined: prebuilt libcurl.a vs older ssl_static mismatch (HTTP disabled)
 #define USE_SDL             USE_CLIENT  /* src/unix/video/sdl.c */
 #define USE_OPENAL          1   /* src/client/sound/al.c, qal.c */
 #define USE_SNDDMA          1   /* src/client/sound/dma.c, src/unix/sound/sdl.c */
@@ -71,31 +53,20 @@
 #define USE_AUTOREPLY       1
 #define USE_PROTOCOL_EXTENSIONS 1
 
-/* ---- features disabled for the Android client --------------------------- */
-/* IMPORTANT: disabled features must be left UNDEFINED, not "#define ... 0".
- * q2pro mixes "#ifdef USE_X" and "#if USE_X" checks (matching meson, which
- * only emits the macro when the feature is on), so a 0 define would still
- * read as enabled under #ifdef. Listed here as comments for documentation:
- *   USE_DEBUG, USE_FPS, USE_ICMP, USE_SYSCON (no tty), USE_AVCODEC (no ffmpeg),
- *   USE_CLIENT_GTV, USE_TESTS, USE_MEMORY_TRACES, USE_PACKETDUP
- */
+// Disabled features must stay UNDEFINED, never "#define X 0" (q2pro uses #ifdef X).
+// Off here: USE_DEBUG, USE_FPS, USE_ICMP, USE_SYSCON, USE_AVCODEC, USE_CLIENT_GTV,
+// USE_TESTS, USE_MEMORY_TRACES, USE_PACKETDUP
 
 /* ---- endian / host capability probes ------------------------------------ */
 #define USE_LITTLE_ENDIAN   1
 #define HAVE_MALLOC_H       1
 /* HAVE_BACKTRACE left undefined: execinfo.h only on very recent bionic */
 
-/* bionic does not provide the glibc DTTOIF() dirent.h macro (used in
- * src/unix/system.c). It simply maps d_type to the st_mode type bits. */
+// bionic lacks glibc's DTTOIF() (used in src/unix/system.c)
 #ifndef DTTOIF
 #define DTTOIF(dirtype)     ((dirtype) << 12)
 #endif
 
-/* string.h helpers: leave undefined so q2pro uses its own portable
- * fallbacks. bionic availability varies with API level (minSdk is 19),
- * so don't rely on memccpy/strchrnul/strnlen being present. */
-/* #undef HAVE_MEMCCPY  */
-/* #undef HAVE_STRCHRNUL */
-/* #undef HAVE_STRNLEN  */
+// HAVE_MEMCCPY/STRCHRNUL/STRNLEN left undefined: use q2pro fallbacks (vary by API level)
 
 #endif /* Q2REPRO_ANDROID_CONFIG_H */

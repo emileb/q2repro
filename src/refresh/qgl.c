@@ -750,8 +750,7 @@ bool QGL_Init(void)
         return false;
     }
 
-    // GL_UNSIGNED_INT indices are not required: contexts without them (GLES1)
-    // get the per-batch 16-bit down-conversion in GL_DrawIndexed.
+    // UINT indices not required: GLES1 gets 16-bit down-conversion in GL_DrawIndexed
 
     // disable qglLineWidth in forward compatible core profile contexts
     if (non_compat_ver >= QGL_VER(3, 1)) {

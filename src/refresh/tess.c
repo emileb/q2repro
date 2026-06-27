@@ -600,9 +600,7 @@ void GL_DrawIndexed(showtris_t showtris)
 
     GL_LockArrays(tess.numverts);
 
-    // GLES1 (and any context without GL_UNSIGNED_INT index support) can't draw
-    // with 32-bit indices, so down-convert this batch to 16-bit. Safe because a
-    // tess batch never exceeds TESS_MAX_VERTICES (6144) vertices.
+    // GLES1 lacks UINT indices: down-convert the batch to 16-bit (batch <= 6144 verts)
     if (!(gl_config.caps & QGL_CAP_ELEMENT_INDEX_UINT)) {
         static GLushort short_indices[TESS_MAX_INDICES];
         for (int i = 0; i < tess.numindices; i++)

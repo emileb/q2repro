@@ -1,13 +1,5 @@
-# ===========================================================================
-# q2repro (Q2PRO-based Quake II port) - Android/NDK engine build
-#
-# Hand-translated from the upstream meson.build. Source groups below mirror
-# the meson variables (common_src / client_src / refresh_src / ui_src) plus the
-# conditional additions selected by mobile/config.h. Keep the two in sync.
-#
-# Game logic (baseq2) is built as a separate shared library - see
-# Android_game.mk. The optional re-release C++ game lives in Android_rrgame.mk.
-# ===========================================================================
+# q2repro engine .so. Source groups mirror meson.build; game DLLs are separate
+# (Android_game.mk classic, Android_rrgame.mk re-release).
 
 LOCAL_PATH := $(call my-dir)/..
 
@@ -15,18 +7,13 @@ include $(CLEAR_VARS)
 
 LOCAL_MODULE := q2repro
 
-# HAVE_CONFIG_H pulls in mobile/config.h via inc/shared/shared.h.
-# Q2PROTO_CONFIG_H points the vendored q2proto at inc/common/q2proto_config.h.
-# USE_CLIENT/USE_REF match the meson executable('q2repro', ...) c_args.
 LOCAL_CFLAGS := -DHAVE_CONFIG_H -D_GNU_SOURCE \
                 -DQ2PROTO_CONFIG_H=\"common/q2proto_config.h\" \
                 -DUSE_CLIENT=1 -DUSE_REF=1 \
                 -DENGINE_NAME=\"q2repro\" \
                 -fms-extensions -fsigned-char -Wno-microsoft-anon-tag
 
-# q2repro's own headers MUST come first: the OpenTouch tree contains other
-# config.h files (e.g. AudioLibs_OpenTouch/openal/include/config.h) that would
-# otherwise shadow mobile/config.h for the quoted #include "config.h".
+# q2repro headers MUST be first, else openal/libpng config.h shadow our config.h
 LOCAL_C_INCLUDES := $(LOCAL_PATH)/mobile \
                     $(LOCAL_PATH)/inc \
                     $(LOCAL_PATH)/q2proto/inc \
@@ -170,7 +157,7 @@ UI_SRC := \
     src/client/ui/ui.c \
     mobile/q2pro.menu.c \
 
-# ---- refresh (GL renderer, runs on a GLES1 context via gl4es) -------------
+# ---- refresh (GL renderer; legacy on GLES1, shader on GLES3) --------------
 REFRESH_SRC := \
     src/refresh/draw.c \
     src/refresh/hq2x.c \
@@ -196,10 +183,7 @@ LOCAL_SRC_FILES := $(COMMON_SRC) $(Q2PROTO_SRC) $(CLIENT_SRC) $(UI_SRC) $(REFRES
                    ../../Clibs_OpenTouch/quake/touch_interface.cpp \
                    ../../Clibs_OpenTouch/touch_interface_base.cpp \
 
-# qal.c's default sound path binds the built-in OpenAL symbols directly
-# (func->builtin = alGenBuffers ...), so OpenAL Soft is linked here rather
-# than dlopen'd. It still falls back to Sys_LoadLibrary when al_device names
-# a specific driver.
+# qal.c binds builtin OpenAL symbols directly, so link openal-soft (not dlopen'd)
 LOCAL_LDLIBS := -lEGL -ldl -llog -lOpenSLES -lz -lGLESv1_CM
 LOCAL_STATIC_LIBRARIES := sigc libzip libpng logwritter libjpeg
 LOCAL_SHARED_LIBRARIES := touchcontrols SDL2 SDL2_mixer core_shared saffal openal-soft
