@@ -317,12 +317,13 @@ void GL_DrawOutlines(GLsizei count, GLenum type, const void *indices)
     GL_DepthRange(0, 1);
 }
 
-void GL_ClearState(void)
+// Force real GL back to the baseline the zeroed gls shadow represents, then zero the
+// shadow. Used when an external party (the Android touch overlay drawn inside
+// swap_buffers) mutates GL state behind our back. Same as GL_ClearState without the
+// framebuffer clear. The state set here MUST match what gls == 0 means, since
+// state_bits/array_bits are applied by diff against the shadow.
+void GL_InvalidateState(void)
 {
-    qglClearColor(Vector4Unpack(gl_static.clearcolor));
-    GL_ClearDepth(1);
-    qglClearStencil(0);
-
     qglEnable(GL_DEPTH_TEST);
     qglDepthFunc(GL_LEQUAL);
     GL_DepthRange(0, 1);
@@ -340,10 +341,19 @@ void GL_ClearState(void)
 
     gl_backend->clear_state();
 
-    qglClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT | gl_static.stencil_buffer_bit);
-
     memset(&gls, 0, sizeof(gls));
     GL_ShowErrors(__func__);
+}
+
+void GL_ClearState(void)
+{
+    qglClearColor(Vector4Unpack(gl_static.clearcolor));
+    GL_ClearDepth(1);
+    qglClearStencil(0);
+
+    GL_InvalidateState();
+
+    qglClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT | gl_static.stencil_buffer_bit);
 }
 
 extern const glbackend_t backend_legacy;

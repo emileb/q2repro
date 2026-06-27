@@ -20,6 +20,9 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 #include "client.h"
 #include "common/crc.h"
 
+#include "game_interface.h"   // OpenTouch Portable* contract (touchscreemode_t)
+#include "android_input.h"    // cross-thread touch input state
+
 static cvar_t    *cl_nodelta;
 static cvar_t    *cl_maxpackets;
 static cvar_t    *cl_packetdup;
@@ -603,6 +606,10 @@ static void CL_BaseMove(vec2_t move)
     move[1] += cl_sidespeed->value * CL_KeyState(&in_moveright);
     move[1] -= cl_sidespeed->value * CL_KeyState(&in_moveleft);
 
+    // OpenTouch analog sticks; run-doubling below applies to these too
+    move[0] += cl_forwardspeed->value * android_fwd;
+    move[1] += cl_sidespeed->value * android_side;
+
     if (!(in_klook.state & 1)) {
         move[0] += cl_forwardspeed->value * CL_KeyState(&in_forward);
         move[0] -= cl_forwardspeed->value * CL_KeyState(&in_back);
@@ -640,6 +647,37 @@ static void CL_ClampPitch(void)
 
 /*
 =================
+CL_AndroidMove
+
+Drains touch-thread console commands and applies analog look to the view angles.
+Runs on the engine thread from CL_UpdateCmd. Movement is folded in via CL_BaseMove.
+=================
+*/
+void CL_AndroidMove(int msec)
+{
+    char *c;
+    while ((c = cstr_fifo_pop(&android_cmd_fifo))) {
+        Cbuf_AddText(&cmd_buffer, c);
+        Cbuf_AddText(&cmd_buffer, "\n");
+        free(c);
+    }
+
+    if (cls.key_dest != KEY_GAME)
+        return;
+
+    // mouse-mode deltas are per-swipe (applied then zeroed); joystick is a held
+    // magnitude, normalised to the 60Hz reference its scale was tuned for
+    const float joy = msec / 16.0f;
+    cl.viewangles[PITCH] += -android_look_pitch_mouse * 300.0f;
+    cl.viewangles[PITCH] += android_look_pitch_joy * 6.0f * joy;
+    cl.viewangles[YAW]   += android_look_yaw_mouse * 400.0f;
+    cl.viewangles[YAW]   += android_look_yaw_joy * 6.0f * joy;
+    android_look_pitch_mouse = 0;
+    android_look_yaw_mouse = 0;
+}
+
+/*
+=================
 CL_UpdateCmd
 
 Updates msec, angles and builds interpolated movement vector for local prediction.
@@ -649,6 +687,9 @@ Doesn't touch command forward/side/upmove, these are filled by CL_FinalizeCmd.
 void CL_UpdateCmd(int msec)
 {
     Vector2Clear(cl.localmove);
+
+    // run queued touch commands + look every frame, even while paused/in menu
+    CL_AndroidMove(msec);
 
     if (sv_paused->integer) {
         return;
@@ -1279,4 +1320,19 @@ void CL_SendCmd(void)
     CL_Wheel_ClearInput();
 
     cl.sendPacketNow = false;
+}
+
+// OpenTouch: which control overlay to show. Needs cls, so it lives here rather
+// than in the touch glue (mobile/game_interface.c).
+touchscreemode_t PortableGetScreenMode(void)
+{
+    if (cls.state == ca_cinematic)
+        return TS_BLANK;
+    if (cls.key_dest & KEY_CONSOLE)
+        return TS_CONSOLE;
+    if (cls.key_dest & KEY_MENU)
+        return TS_MENU;
+    if (cls.key_dest == KEY_GAME && cls.state == ca_active)
+        return TS_GAME;
+    return TS_MENU;
 }

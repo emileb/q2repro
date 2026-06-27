@@ -912,6 +912,7 @@ void GL_Frustum(GLfloat fov_x, GLfloat fov_y, GLfloat reflect_x);
 void GL_Setup2D(void);
 void GL_Setup3D(void);
 void GL_ClearState(void);
+void GL_InvalidateState(void);
 void GL_InitState(void);
 void GL_ShutdownState(void);
 

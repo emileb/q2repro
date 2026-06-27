@@ -14,7 +14,7 @@ LOCAL_CFLAGS := -DNO_FMT_SOURCE -DFMT_HEADER_ONLY \
 
 # exceptions + RTTI: the game and jsoncpp need them; NDK disables both by default
 LOCAL_CPPFLAGS := -std=c++17 -fms-extensions -fexceptions -frtti \
-                  -Wno-narrowing -Wno-sign-compare -Wno-class-memaccess -Wno-array-bounds
+                  -Wno-narrowing -Wno-sign-compare -Wno-array-bounds
 
 LOCAL_C_INCLUDES := $(LOCAL_PATH)/rerelease \
                     $(LOCAL_RRMK_DIR)/fmt/include \

@@ -939,6 +939,14 @@ void R_EndFrame(void)
 
     vid->swap_buffers();
 
+#ifdef __ANDROID__
+    // The host draws the touch controls inside swap_buffers() (SDL swap callback),
+    // mutating real GL state (program, bound textures/buffers, blend/depth, ...). Our
+    // gls shadow no longer matches reality, so resync both to a known baseline; the
+    // next frame re-applies everything from there.
+    GL_InvalidateState();
+#endif
+
     if (qglFenceSync && cl_async->integer > 1 && !gl_static.sync)
         gl_static.sync = qglFenceSync(GL_SYNC_GPU_COMMANDS_COMPLETE, 0);
 }
