@@ -52,9 +52,10 @@
 #define USE_SAVEGAMES       1   /* src/server/save.c */
 #define USE_AUTOREPLY       1
 #define USE_PROTOCOL_EXTENSIONS 1
+#define USE_AVCODEC         1   /* src/client/cin.c: FFmpeg cinematics (.ogv/.cin) */
 
 // Disabled features must stay UNDEFINED, never "#define X 0" (q2pro uses #ifdef X).
-// Off here: USE_DEBUG, USE_FPS, USE_ICMP, USE_SYSCON, USE_AVCODEC, USE_CLIENT_GTV,
+// Off here: USE_DEBUG, USE_FPS, USE_ICMP, USE_SYSCON, USE_CLIENT_GTV,
 // USE_TESTS, USE_MEMORY_TRACES, USE_PACKETDUP
 
 /* ---- endian / host capability probes ------------------------------------ */

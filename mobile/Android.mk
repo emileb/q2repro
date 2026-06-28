@@ -138,6 +138,8 @@ CLIENT_SRC := \
     src/shared/m_flash.c \
 
 # USE_CURL disabled (see config.h) -> src/client/http.c omitted
+# USE_AVCODEC (FFmpeg: cinematics cin.c .ogv/.cin + ogg.c background music)
+CLIENT_SRC += src/client/cin.c src/client/sound/ogg.c
 # USE_SDL (video)
 CLIENT_SRC += src/unix/video/sdl.c
 # USE_OPENAL
@@ -185,7 +187,8 @@ LOCAL_SRC_FILES := $(COMMON_SRC) $(Q2PROTO_SRC) $(CLIENT_SRC) $(UI_SRC) $(REFRES
 
 # qal.c binds builtin OpenAL symbols directly, so link openal-soft (not dlopen'd)
 LOCAL_LDLIBS := -lEGL -ldl -llog -lOpenSLES -lz -lGLESv1_CM
-LOCAL_STATIC_LIBRARIES := sigc libzip libpng logwritter libjpeg
+LOCAL_STATIC_LIBRARIES := sigc libzip libpng logwritter libjpeg \
+                          ffmpeg-avformat ffmpeg-avcodec ffmpeg-swscale ffmpeg-swresample ffmpeg-avutil
 LOCAL_SHARED_LIBRARIES := touchcontrols SDL2 SDL2_mixer core_shared saffal openal-soft
 
 include $(BUILD_SHARED_LIBRARY)
