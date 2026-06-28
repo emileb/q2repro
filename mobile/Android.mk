@@ -22,7 +22,7 @@ LOCAL_C_INCLUDES := $(LOCAL_PATH)/mobile \
                     $(TOP_DIR)/MobileTouchControls \
                     $(TOP_DIR)/MobileTouchControls/libpng \
                     $(TOP_DIR)/Clibs_OpenTouch \
-                    $(TOP_DIR)/Clibs_OpenTouch/jpeg8d \
+                    $(TOP_DIR)/Clibs_OpenTouch/libjpeg-turbo \
                     $(TOP_DIR)/Clibs_OpenTouch/quake \
                     $(TOP_DIR)/Clibs_OpenTouch/curl/arm64-v8a/include \
                     $(TOP_DIR)/AudioLibs_OpenTouch/openal-soft/src/main/jni/openal/include \
@@ -187,7 +187,7 @@ LOCAL_SRC_FILES := $(COMMON_SRC) $(Q2PROTO_SRC) $(CLIENT_SRC) $(UI_SRC) $(REFRES
 
 # qal.c binds builtin OpenAL symbols directly, so link openal-soft (not dlopen'd)
 LOCAL_LDLIBS := -lEGL -ldl -llog -lOpenSLES -lz -lGLESv1_CM
-LOCAL_STATIC_LIBRARIES := sigc libzip libpng logwritter libjpeg \
+LOCAL_STATIC_LIBRARIES := sigc libzip libpng logwritter jpegturbo \
                           ffmpeg-avformat ffmpeg-avcodec ffmpeg-swscale ffmpeg-swresample ffmpeg-avutil
 LOCAL_SHARED_LIBRARIES := touchcontrols SDL2 SDL2_mixer core_shared saffal openal-soft
 

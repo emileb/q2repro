@@ -37,7 +37,7 @@
 /* ---- features enabled for the Android client ---------------------------- */
 #define USE_ZLIB            1
 #define USE_PNG             1
-// USE_JPG undefined: JPEG path needs libjpeg-turbo's JCS_EXT_RGBA; jpeg8d lacks it
+#define USE_JPG             1   /* libjpeg-turbo (JCS_EXT_RGBA); see Clibs_OpenTouch/libjpeg-turbo */
 #define USE_TGA             1
 // USE_CURL undefined: prebuilt libcurl.a vs older ssl_static mismatch (HTTP disabled)
 #define USE_SDL             USE_CLIENT  /* src/unix/video/sdl.c */
