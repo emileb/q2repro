@@ -159,6 +159,11 @@ typedef struct {
     int             framebuffer_height;
     bool            framebuffer_ok;
     bool            framebuffer_bound;
+#ifdef __ANDROID__
+    GLint           target_fbo; // FBO bound by the host app (OpenTouch) at frame start; restore
+                                 // this instead of hardcoding 0 so postprocessing composites
+                                 // back into the app's own render target, not the raw screen.
+#endif
 } glRefdef_t;
 
 typedef enum {

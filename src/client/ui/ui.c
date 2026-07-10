@@ -76,9 +76,10 @@ void UI_PushMenu(menuFrameWork_t *menu)
     Con_Close(true);
 
     if (!uis.activeMenu) {
+#ifndef __ANDROID__ // Stop showing mouse pointer
         // opening menu moves cursor to the nice location
         IN_WarpMouse(menu->mins[0] / uis.scale, menu->mins[1] / uis.scale);
-
+#endif
         uis.mouseCoords[0] = menu->mins[0];
         uis.mouseCoords[1] = menu->mins[1];
 

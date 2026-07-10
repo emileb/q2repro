@@ -10,6 +10,7 @@ LOCAL_MODULE := q2repro
 LOCAL_CFLAGS := -DHAVE_CONFIG_H -D_GNU_SOURCE \
                 -DQ2PROTO_CONFIG_H=\"common/q2proto_config.h\" \
                 -DUSE_CLIENT=1 -DUSE_REF=1 \
+                -DQ2REPRO \
                 -DENGINE_NAME=\"q2repro\" \
                 -fms-extensions -fsigned-char -Wno-microsoft-anon-tag
 

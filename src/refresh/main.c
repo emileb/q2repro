@@ -677,6 +677,17 @@ bool GL_ShowErrors(const char *func)
     return true;
 }
 
+// Rebind whatever framebuffer the host app actually wants as the final render target for this
+// frame, instead of assuming 0 (the raw screen) is always correct.
+static void GL_BindTargetFramebuffer(void)
+{
+#ifdef __ANDROID__
+    qglBindFramebuffer(GL_FRAMEBUFFER, glr.target_fbo);
+#else
+    qglBindFramebuffer(GL_FRAMEBUFFER, 0);
+#endif
+}
+
 static void GL_PostProcess(glStateBits_t bits, int x, int y, int w, int h)
 {
     GL_BindArrays(VA_POSTPROCESS);
@@ -738,7 +749,7 @@ static void GL_DrawBloom(bool waterwarp)
     }
 
     // upscale & add
-    qglBindFramebuffer(GL_FRAMEBUFFER, 0);
+    GL_BindTargetFramebuffer();
     GL_PostProcess(bits, glr.fd.x, glr.fd.y, glr.fd.width, glr.fd.height);
 }
 
@@ -806,6 +817,13 @@ void R_RenderFrame(const refdef_t *fd)
 
     Q_assert(gl_static.world.cache || (fd->rdflags & RDF_NOWORLDMODEL));
 
+#ifdef __ANDROID__
+    // OpenTouch may have its own FBO bound for this frame (see R_FrameBufferStart() in
+    // MobileTouchControls). The bloom/waterwarp postprocessing path below rebinds FBOs of
+    // its own mid-frame, so remember the real target instead of assuming 0 is it.
+    qglGetIntegerv(GL_FRAMEBUFFER_BINDING, &glr.target_fbo);
+#endif
+
     glr.drawframe++;
 
     glr.fd = *fd;
@@ -867,7 +885,7 @@ void R_RenderFrame(const refdef_t *fd)
     GL_DrawDebugObjects();
 
     if (glr.framebuffer_bound) {
-        qglBindFramebuffer(GL_FRAMEBUFFER, 0);
+        GL_BindTargetFramebuffer();
         glr.framebuffer_bound = false;
     }
 
@@ -1382,6 +1400,10 @@ static void Draw_Stats_s(void)
     SCR_StatKeyValuei("Dlight pre-culled", c.dlightsEntCulled);
 }
 
+#ifdef __ANDROID__
+extern int game_screen_width; // Game screen size, could be smaller than above due to framebuffer
+extern int game_screen_height;
+#endif
 /*
 ===============
 R_Init
@@ -1398,7 +1420,9 @@ bool R_Init(bool total)
 
     Com_Printf("------- R_Init -------\n");
     Com_Printf("Using video driver: %s\n", vid->name);
-
+#ifdef __ANDROID__
+    Cvar_SetByVar(vid_geometry, va("%dx%d", game_screen_width, game_screen_height), FROM_CODE);
+#endif
     // initialize OS-specific parts of OpenGL
     // create the window and set up the context
     if (!vid->init())
