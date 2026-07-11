@@ -606,10 +606,17 @@ static void CL_BaseMove(vec2_t move)
     move[1] += cl_sidespeed->value * CL_KeyState(&in_moveright);
     move[1] -= cl_sidespeed->value * CL_KeyState(&in_moveleft);
 
-    // OpenTouch analog sticks; run-doubling below applies to these too
-    move[0] += cl_forwardspeed->value * android_fwd;
-    move[1] += cl_sidespeed->value * android_side;
+#ifdef __ANDROID__
+    int blockGamepad( void );
+    int blockMove = blockGamepad() & ANALOGUE_AXIS_FWD;
 
+    if(!blockMove)
+    {
+        // OpenTouch analog sticks; run-doubling below applies to these too
+        move[0] += cl_forwardspeed->value * android_fwd;
+        move[1] += cl_sidespeed->value * android_side;
+    }
+#endif
     if (!(in_klook.state & 1)) {
         move[0] += cl_forwardspeed->value * CL_KeyState(&in_forward);
         move[0] -= cl_forwardspeed->value * CL_KeyState(&in_back);
@@ -665,13 +672,20 @@ void CL_AndroidMove(int msec)
     if (cls.key_dest != KEY_GAME)
         return;
 
-    // mouse-mode deltas are per-swipe (applied then zeroed); joystick is a held
-    // magnitude, normalised to the 60Hz reference its scale was tuned for
-    const float joy = msec / 16.0f;
-    cl.viewangles[PITCH] += -android_look_pitch_mouse * 300.0f;
-    cl.viewangles[PITCH] += android_look_pitch_joy * 6.0f * joy;
-    cl.viewangles[YAW]   += android_look_yaw_mouse * 400.0f;
-    cl.viewangles[YAW]   += android_look_yaw_joy * 6.0f * joy;
+    int blockGamepad( void );
+    int blockLook = blockGamepad() & ANALOGUE_AXIS_PITCH;
+
+    if(!blockLook)
+    {
+        // mouse-mode deltas are per-swipe (applied then zeroed); joystick is a held
+        // magnitude, normalised to the 60Hz reference its scale was tuned for
+        const float joy = msec / 16.0f;
+        cl.viewangles[PITCH] += -android_look_pitch_mouse * 300.0f;
+        cl.viewangles[PITCH] += android_look_pitch_joy * 6.0f * joy;
+        cl.viewangles[YAW] += android_look_yaw_mouse * 400.0f;
+        cl.viewangles[YAW] += android_look_yaw_joy * 6.0f * joy;
+    }
+
     android_look_pitch_mouse = 0;
     android_look_yaw_mouse = 0;
 }
@@ -1329,7 +1343,7 @@ touchscreemode_t PortableGetScreenMode(void)
     if (cls.state == ca_cinematic)
         return TS_BLANK;
     if (cls.key_dest & KEY_CONSOLE)
-        return TS_CONSOLE;
+        return TS_MENU;
     if (cls.key_dest & KEY_MENU)
         return TS_MENU;
     if (cls.key_dest == KEY_GAME && cls.state == ca_active)
