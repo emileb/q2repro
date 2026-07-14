@@ -821,7 +821,11 @@ void Key_Event(unsigned key, bool down, unsigned time)
         break;
     }
 
-    // if key is printable, generate char events
+#ifndef __ANDROID__
+    // if key is printable, generate char events.
+    // On Android text arrives via SDL_TEXTINPUT -> Key_CharEvent instead (the
+    // on-screen keyboard sends shifted chars like '_' as text, with no base+shift
+    // scancode), so this scancode->char path is skipped to avoid double entry.
     if (key < 32 || key >= 127) {
         return;
     }
@@ -829,6 +833,23 @@ void Key_Event(unsigned key, bool down, unsigned time)
     if (Key_IsDown(K_SHIFT)) {
         key = keyshift[key];
     }
+
+    Key_CharEvent(key);
+#endif
+}
+
+/*
+===================
+Key_CharEvent
+
+Dispatch a final (already shifted) printable char to the active text
+destination. Fed from SDL_TEXTINPUT on Android, from Key_Event elsewhere.
+===================
+*/
+void Key_CharEvent(int key)
+{
+    if (key < 32 || key >= 127)
+        return;
 
     if (cls.key_dest & KEY_CONSOLE) {
         Char_Console(key);

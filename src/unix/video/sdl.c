@@ -494,6 +494,12 @@ static void pump_events(void)
         case SDL_KEYUP:
             key_event(&event.key);
             break;
+        case SDL_TEXTINPUT:
+            // On Android the on-screen keyboard delivers text (incl. shifted chars
+            // like '_') here via SDL_SendKeyboardText; feed it to the text fields.
+            for (const char *p = event.text.text; *p; p++)
+                Key_CharEvent((byte)*p);
+            break;
         case SDL_MOUSEMOTION:
             if (sdl.win_width && sdl.win_height)
                 UI_MouseEvent(event.motion.x * sdl.width / sdl.win_width,
