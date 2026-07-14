@@ -373,6 +373,23 @@ static void window_event(SDL_WindowEvent *event)
     case SDL_WINDOWEVENT_FOCUS_LOST:
     case SDL_WINDOWEVENT_SHOWN:
     case SDL_WINDOWEVENT_HIDDEN:
+#ifdef __ANDROID__
+        // Android's SDL_GetWindowFlags is unreliable across background/focus
+        // changes (often still reports INPUT_FOCUS), so drive activation straight
+        // from the event. This makes S_Activate pause the audio (sounds + music
+        // stream) immediately on minimise / focus loss and resume on return,
+        // instead of after a delay or never.
+        switch (event->event) {
+        case SDL_WINDOWEVENT_FOCUS_LOST:
+        case SDL_WINDOWEVENT_MINIMIZED:
+        case SDL_WINDOWEVENT_HIDDEN:
+            active = ACT_MINIMIZED;
+            break;
+        default:
+            active = ACT_ACTIVATED;
+            break;
+        }
+#else
         if (flags & (SDL_WINDOW_INPUT_FOCUS | SDL_WINDOW_MOUSE_FOCUS)) {
             active = ACT_ACTIVATED;
         } else if (flags & (SDL_WINDOW_MINIMIZED | SDL_WINDOW_HIDDEN)) {
@@ -380,6 +397,7 @@ static void window_event(SDL_WindowEvent *event)
         } else {
             active = ACT_RESTORED;
         }
+#endif
         CL_Activate(active);
         break;
 
